@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NASA 통합 우주 대시보드</title>
+    <style>
+        /* [CSS 영역] 디자인 및 레이아웃을 담당합니다 */
+        :root {
+            --primary-color: #3a4bb2; /* NASA 블루 */
+            --secondary-color: #f4c430; /* 골드 */
+            --danger-color: #ff4d4d; /* 위험 레드 */
+            --bg-color: #0b0d17; /* 깊은 우주 블랙 */
+            --card-bg: rgba(26, 29, 41, 0.85); /* 반투명 카드 배경 */
+            --text-color: white;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-color);
+            background-color: var(--bg-color);
+            overflow-x: hidden;
+        }
+
+        /* 배경 비디오 스타일 */
+        #bg-video {
+            position: fixed;
+            right: 0;
+            bottom: 0;
+            min-width: 100%;
+            min-height: 100%;
+            z-color: -100;
+            filter: brightness(0.4) blur(2px); /* 배경을 어둡고 약간 흐리게 */
+            object-fit: cover;
+        }
+
+        /* 메인 컨텐츠 컨테이너 */
+        .main-content {
+            position: relative;
+            z-color: 1;
+            padding: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* 헤더 스타일 */
+        header {
+            text-align: center;
+            padding: 30px 0;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+        }
+
+        header h1 { margin: 0; font-size: 2.5em; color: var(--secondary-color); }
+        header p { margin: 10px 0 0; color: #ccc; }
+
+        /* 탭 버튼 스타일 */
+        .tab-nav {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .tab-btn {
+            padding: 12px 30px;
+            background: rgba(26, 29, 41, 0.7);
+            color: #eee;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        .tab-btn:hover { background: rgba(58, 75, 178, 0.5); border-color: var(--primary-color); }
+        .tab-btn.active { background: var(--primary-color); color: white; border-color: var(--primary-color); box-shadow: 0 0 15px var(--primary-color); }
+
+        /* 탭 컨텐츠 제어 */
+        .tab-panel { display: none; animation: fadeIn 0.8s; }
+        .tab-panel.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* [탭 1] 우주 사진 (APOD) 스타일 */
+        .apod-section {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            text-align: center;
+        }
+        .apod-title { font-size: 2em; margin-bottom: 10px; color: var(--secondary-color); }
+        .apod-date { color: #aaa; margin-bottom: 25px; font-style: italic; }
+        .apod-media-box {
+            max-width: 90%;
+            margin: 0 auto;
+            border: 2px solid var(--primary-color);
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(58, 75, 178, 0.7);
+            overflow: hidden;
+            display: inline-block;
+        }
+        .apod-media-box img { max-width: 100%; height: auto; display: block; }
+        .apod-explanation-card {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 25px 0;
+            text-align: left;
+            border-left: 5px solid var(--secondary-color);
+        }
+        .apod-explanation-text { font-size: 1.1em; line-height: 1.7; color: #ddd; }
+        .btn-hd-download {
+            display: inline-block;
+            padding: 12px 25px;
+            background: var(--secondary-color);
+            color: black;
+            text-decoration: none;
+            border-radius: 30px;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        .btn-hd-download:hover { transform: scale(1.05); box-shadow: 0 0 15px var(--secondary-color); }
+
+        /* [탭 2] 소행성 (NEO) 스타일 */
+        .neo-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .summary-card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(5px);
+            text-align: center;
+        }
+        .summary-card h3 { margin: 0; color: #aaa; text-transform: uppercase; font-size: 0.9em; letter-spacing: 1px; }
+        .summary-value { font-size: 3em; font-weight: bold; margin: 10px 0; color: var(--secondary-color); }
+        .summary-card.danger { border-left: 5px solid var(--danger-color); }
+        .summary-card.danger .summary-value { color: var(--danger-color); }
+
+        .neo-list-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+        .asteroid-card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+        .asteroid-card:hover { transform: translateY(-5px) scale(1.01); background: rgba(30, 35, 50, 0.9); }
+        
+        .asteroid-name { font-size: 1.5em; color: var(--secondary-color); margin-top: 0; }
+        .asteroid-info-list { list-style: none; padding: 0; margin: 15px 0 0; }
+        .asteroid-info-list li { margin-bottom: 10px; color: #eee; }
+        .asteroid-info-list strong { color: #fff; }
+
+        .status-badge {
+            position: absolute; top: 20px; right: 20px;
+            padding: 5px 10px; border-radius: 20px;
+            font-size: 0.8em; font-weight: bold;
+        }
+        .badge-safe { background: #4caf50; color: white; }
+        .badge-danger { background: var(--danger-color); color: white; animation: pulse 2s infinite; }
+
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 77, 77, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(255, 77, 77, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 77, 77, 0); } }
+
+        /* 날짜 검색 바 */
+        .date-finder-bar {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex; justify-content: center; gap: 10px; align-items: center;
+        }
+        input[type="date"] {
+            padding: 12px; border-radius: 5px; border: 1px solid #444;
+            background: #111; color: white; font-size: 16px;
+        }
+        .btn-search {
+            padding: 12px 25px; background: var(--primary-color);
+            color: white; border: none; border-radius: 5px;
+            cursor: pointer; font-size: 16px; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <video autoplay muted loop id="bg-video">
+        <source src="https://apod.nasa.gov/apod/image/2604/Artemis2Path_NasaSvs.mp4" type="video/mp4">
+        브라우저가 비디오를 지원하지 않습니다.
+    </video>
+
+    <div class="main-content">
+        <header>
+            <h1>🚀 NASA Unified Dashboard</h1>
+            <p>실시간 우주 데이터 시각화 | APOD & NeoWs API</p>
+        </header>
+        
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="openTab(event, 'apod-panel')">🌌 오늘의 우주 사진</button>
+            <button class="tab-btn" onclick="openTab(event, 'neo-panel')">☄️ 지구 근접 소행성 현황</button>
+        </div>
+
+        <div class="date-finder-bar">
+            <label for="search-date">날짜 선택:</label>
+            <input type="date" id="search-date">
+            <button class="btn-search" onclick="updateAllData()">데이터 조회</button>
+        </div>
+
+        <div id="apod-panel" class="tab-panel active">
+            <div class="apod-section">
+                <h2 id="apod-title" class="apod-title">데이터 불러오는 중...</h2>
+                <p id="apod-date-text" class="apod-date"></p>
+                
+                <div id="apod-media-container" class="apod-media-box">
+                    </div>
+                
+                <div class="apod-explanation-card">
+                    <h3>🔍 사진 설명</h3>
+                    <p id="apod-explanation-text" class="apod-explanation-text"></p>
+                </div>
+                
+                <a id="apod-hd-download-link" target="_blank" class="btn-hd-download">📥 HD 원본 고화질 보기</a>
+            </div>
+        </div>
+
+        <div id="neo-panel" class="tab-panel">
+            <div class="neo-summary-grid">
+                <div class="summary-card">
+                    <h3>오늘 근접한 소행성</h3>
+                    <div id="summary-total-count" class="summary-value">0</div>
+                    <p>개 발견</p>
+                </div>
+                <div class="summary-card danger">
+                    <h3>잠재적 위험 소행성</h3>
+                    <div id="summary-danger-count" class="summary-value">0</div>
+                    <p>개 경보</p>
+                </div>
+            </div>
+
+            <h2 style="text-align: center; margin-bottom: 25px; color: var(--secondary-color);">상세 소행성 리포트</h2>
+            <div id="neo-list-grid" class="neo-list-grid">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        /* [JS 영역] 데이터를 가져오고 화면을 제어합니다 */
+        const API_KEY = '7Egk4xaL9VMKULhOXzuZofeKqbyL3jZVPpa4qy19';
+
+        // 1. 초기 실행 (오늘 날짜의 데이터 로드)
+        window.onload = () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('search-date').value = today;
+            updateAllData(); // 데이터 불러오기
+        };
+
+        // 2. 통합 데이터 업데이트 함수
+        function updateAllData() {
+            const selectedDate = document.getElementById('search-date').value;
+            getApodData(selectedDate);
+            getAsteroidData(selectedDate);
+        }
+
+        // 3. 탭 전환 기능
+        function openTab(evt, panelId) {
+            const panels = document.getElementsByClassName("tab-panel");
+            for (let i = 0; i < panels.length; i++) panels[i].classList.remove("active");
+
+            const buttons = document.getElementsByClassName("tab-btn");
+            for (let i = 0; i < buttons.length; i++) buttons[i].classList.remove("active");
+
+            document.getElementById(panelId).classList.add("active");
+            evt.currentTarget.classList.add("active");
+        }
+
+        // 4. APOD API 호출 (우주 사진 탭)
+        async function getApodData(date) {
+            const apodTitleEl = document.getElementById('apod-title');
+            apodTitleEl.innerText = "데이터 불러오는 중...";
+            
+            try {
+                const res = await fetch(`https://api.nasa.gov/planetary/apod?api_key=${API_KEY}&date=${date}`);
+                if(!res.ok) throw new Error("API 요청 실패");
+                const data = await res.json();
+
+                // 화면 업데이트
+                apodTitleEl.innerText = data.title;
+                document.getElementById('apod-date-text').innerText = `${data.date} | NASA APOD`;
+                document.getElementById('apod-explanation-text').innerText = data.explanation;
+                document.getElementById('apod-hd-download-link').href = data.hdurl || data.url;
+
+                const mediaBox = document.getElementById('apod-media-container');
+                mediaBox.innerHTML = ''; // 초기화
+
+                if (data.media_type === 'image') {
+                    mediaBox.innerHTML = `<img src="${data.url}" alt="Space Image">`;
+                } else if(data.media_type === 'video') {
+                    mediaBox.innerHTML = `<iframe src="${data.url}" width="100%" height="500" frameborder="0" allowfullscreen style="display:block;"></iframe>`;
+                } else {
+                    mediaBox.innerHTML = `<p>지원하지 않는 미디어 형식입니다.</p>`;
+                }
+            } catch (err) {
+                console.error("APOD Error:", err);
+                apodTitleEl.innerText = "데이터 로딩 실패";
+                document.getElementById('apod-media-container').innerHTML = `<p style='color:red;'>선택한 날짜의 사진을 불러오지 못했습니다.</p>`;
+            }
+        }
+
+        // 5. Asteroids API 호출 (소행성 탭)
+        async function getAsteroidData(date) {
+            const listGrid = document.getElementById('neo-list-grid');
+            listGrid.innerHTML = '<p style="text-align:center; grid-column:1/-1;">소행성 정보를 불러오는 중...</p>';
+            
+            try {
+                const res = await fetch(`https://api.nasa.gov/neo/rest/v1/feed?start_date=${date}&end_date=${date}&api_key=${API_KEY}`);
+                if(!res.ok) throw new Error("API 요청 실패");
+                const data = await res.json();
+                
+                const asteroids = data.near_earth_objects[date] || [];
+                listGrid.innerHTML = ''; // 로딩 메시지 제거
+
+                // 요약 카드 업데이트
+                document.getElementById('summary-total-count').innerText = asteroids.length;
+                let dangerCount = 0;
+
+                if (asteroids.length === 0) {
+                    listGrid.innerHTML = '<p style="text-align:center; grid-column:1/-1;">해당 날짜에 근접하는 소행성 정보가 없습니다.</p>';
+                } else {
+                    asteroids.forEach(neo => {
+                        const isHazardous = neo.is_potentially_hazardous_asteroid;
+                        if(isHazardous) dangerCount++;
+
+                        const card = document.createElement('div');
+                        card.className = `asteroid-card ${isHazardous ? 'hazardous' : ''}`;
+                        
+                        // 킬로미터 거리를 더 읽기 쉽게 콤마(,) 추가
+                        const missDistance = parseFloat(neo.close_approach_data[0].miss_distance.kilometers).toLocaleString('ko-KR');
+
+                        card.innerHTML = `
+                            ${isHazardous ? '<span class="status-badge badge-danger">⚠️ 위험</span>' : '<span class="status-badge badge-safe">✅ 안전</span>'}
+                            <h3 class="asteroid-name">${neo.name}</h3>
+                            <ul class="asteroid-info-list">
+                                <li><strong>📏 최대 지름:</strong> ${neo.estimated_diameter.meters.estimated_diameter_max.toFixed(1)} m</li>
+                                <li><strong>🚀 접근 속도:</strong> ${Math.floor(neo.close_approach_data[0].relative_velocity.kilometers_per_hour).toLocaleString()} km/h</li>
+                                <li><strong>📍 접근 거리:</strong> ${missDistance} km</li>
+                            </ul>
+                        `;
+                        listGrid.appendChild(card);
+                    });
+                }
+                document.getElementById('summary-danger-count').innerText = dangerCount;
+            } catch (err) {
+                console.error("NeoWs Error:", err);
+                listGrid.innerHTML = '<p style="text-align:center; color:red; grid-column:1/-1;">소행성 정보를 불러오지 못했습니다.</p>';
+            }
+        }
+    </script>
+
+</body>
+</html>
